@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import br.com.desafiorkitsu.desafiokitsu.Model.Animes.Root;
 import br.com.desafiorkitsu.desafiokitsu.Model.Animes.RootListD;
@@ -31,18 +32,22 @@ public class apiController {
     return ResponseEntity.status(HttpStatus.OK).body(service.infoAnime(id)); // Retorna o código de status e o corpo que recebe o método com um anime                                                                                                                           
     }
 
-    @ApiOperation(value = "Retorna uma lista com os animes mais populares") // Anotação para descrever o endpoint
+    @ApiOperation(value = "Retorna uma lista paginada com os animes mais populares") // Anotação para descrever o endpoint
     @GetMapping(value = "/animesAlta") // Anotaçãpo para tratar solicitações Get, de acordo com as expressões da URI
-    public RootListD animesAlta() {
-        return service.listaAnimesAlta(); // Retorna o método com os animes em alta
+    public RootListD animesAlta(
+            @RequestParam(value = "page[limit]", required = false) String limite,
+            @RequestParam(value = "page[offset]", required = false) String deslocamento) {
+        return service.listaAnimesAlta(limite, deslocamento); // Retorna o método com os animes em alta
     }
 
     @ApiOperation(value = "Retorna uma lista com a filtragem de um anime ou manga") // Anotação para descrever o endpoint
     @GetMapping("/filtrando/{escolha}/{atributo}/{valor}") // Anotaçãpo para tratar solicitações Get, de acordo com as
                                                            // expressões da URI
     public ResponseEntity<RootListD> filtraBusca(@PathVariable String escolha, @PathVariable String atributo,
-            @PathVariable String valor) {
-        return ResponseEntity.status(HttpStatus.OK).body(service.filtraAnimeManga(escolha, atributo, valor));
+            @PathVariable String valor,
+            @RequestParam(value = "page[limit]", required = false) String limite,
+            @RequestParam(value = "page[offset]", required = false) String deslocamento) {
+        return ResponseEntity.status(HttpStatus.OK).body(service.filtraAnimeManga(escolha, atributo, valor, limite, deslocamento));
         // Retorna o código de status e o corpo que recebe o método com um anime ou manga                                                          
     }
 
@@ -52,10 +57,12 @@ public class apiController {
     return ResponseEntity.status(HttpStatus.OK).body(service.infoManga(id)); // Retorna o código de status e o corpo que recebe o método com um manga                                                                                                                                                                                                                                 
     }
 
-    @ApiOperation(value = "Retorna uma lista com os mangas mais populares") // Anotação para descrever o endpoint
+    @ApiOperation(value = "Retorna uma lista paginada com os mangas mais populares") // Anotação para descrever o endpoint
     @GetMapping(value = "/mangasAlta") // Anotaçãpo para tratar solicitações Get, de acordo com as expressões da URI
-    public Root_MangasListD Mangas() {
-        return service.listaMangasAlta(); // Retorna o método com os mangas em alta
+    public Root_MangasListD Mangas(
+            @RequestParam(value = "page[limit]", required = false) String limite,
+            @RequestParam(value = "page[offset]", required = false) String deslocamento) {
+        return service.listaMangasAlta(limite, deslocamento); // Retorna o método com os mangas em alta
     }
 
     @ApiOperation(value = "Retorna um episódio de um anime específico") // Anotação para descrever o endpoint

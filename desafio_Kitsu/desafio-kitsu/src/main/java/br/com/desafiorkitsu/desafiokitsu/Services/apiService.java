@@ -1,6 +1,7 @@
 package br.com.desafiorkitsu.desafiokitsu.Services;
 
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -10,9 +11,12 @@ import javax.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.RequestEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import br.com.desafiorkitsu.desafiokitsu.Erros.RecursoNaoEncontradoException;
 import br.com.desafiorkitsu.desafiokitsu.Erros.ValidadorBusca;
@@ -63,20 +67,21 @@ public class apiService {
         return rta;
     }
 
-    public RootListD listaAnimesAlta() { // Método que retorna os animes em alta
-        return rest.getForEntity(urlApi.concat("/trending/anime"), RootListD.class).getBody(); // Recupera a URI e o
-                                                                                               // corpo da resposta, brm
-                                                                                               // como obtem o código de
-                                                                                               // status da resposta
+    public RootListD listaAnimesAlta(String limite, String deslocamento) { // Método que retorna os animes em alta
+        ValidadorBusca.validarPaginacao(limite, deslocamento);
+        // O recurso /trending ignora a página e repete os mesmos itens. A coleção por popularidade aceita page[limit] e page[offset].
+        URI uri = montarListaPopular(urlApi, "/anime", limite, deslocamento);
+        return consultarKitsu(uri, RootListD.class);
     }
 
     // Método que retorna um anime ou manga, conforme o filtro estipulado para cada caso
-       public RootListD filtraAnimeManga(String escolha, String atributo, String valor) {
+       public RootListD filtraAnimeManga(String escolha, String atributo, String valor, String limite, String deslocamento) {
         ValidadorBusca.validarFiltro(escolha, atributo, valor);
+        ValidadorBusca.validarPaginacao(limite, deslocamento);
+        URI uri = montarFiltro(urlApi, escolha, atributo, valor, limite, deslocamento);
         Mono<RootListD> monoAM = this.webClient // Representação do fluxo que realiza solicitações HTTP
                 .method(HttpMethod.GET) // Determina uma solicitação para o arquivo HttpMethod
-                .uri("/{escolha}?filter[{atributo}]={valor}", escolha, atributo, valor) // Passa a url adicional com as
-                                                                                        // variáveis
+                .uri(uri)
                 .retrieve() // Executa a solicitação HTTP e recupera o corpo da resposta
                 .bodyToMono(RootListD.class); // Extrai o corpo para um Mono, conforme o argumento passado
         RootListD  rtl = monoAM.block(); // Espera execução da requisição e devolve o tipo de objeto definido
@@ -98,15 +103,44 @@ public class apiService {
         return rtm;
     }
 
-    public Root_MangasListD listaMangasAlta() { // Método que retorna os mangas em alta
-        return rest.getForEntity(urlApi.concat("/trending/manga"), Root_MangasListD.class).getBody(); // Recupera a URI
-                                                                                                      // e o corpo da
-                                                                                                      // resposta, bem
-                                                                                                      // como obtem o
-                                                                                                      // código de
-                                                                                                      // status da
-                                                                                                      // resposta
+    public Root_MangasListD listaMangasAlta(String limite, String deslocamento) { // Método que retorna os mangas em alta
+        ValidadorBusca.validarPaginacao(limite, deslocamento);
+        URI uri = montarListaPopular(urlApi, "/manga", limite, deslocamento);
+        return consultarKitsu(uri, Root_MangasListD.class);
     }
+
+    static URI montarListaPopular(String urlApi, String recurso, String limite, String deslocamento) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(urlApi + recurso)
+                .queryParam("sort", "popularityRank");
+        acrescentarPaginacao(builder, limite, deslocamento);
+        return builder.encode().build().toUri();
+    }
+
+    static URI montarFiltro(String urlApi, String escolha, String atributo, String valor, String limite,
+            String deslocamento) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(urlApi + "/" + escolha)
+                .queryParam("filter[" + atributo + "]", valor);
+        acrescentarPaginacao(builder, limite, deslocamento);
+        return builder.encode().build().toUri();
+    }
+
+    private <T> T consultarKitsu(URI uri, Class<T> tipo) {
+        // A Kitsu recusa Accept: application/json. O RestTemplate envia esse tipo por padrão.
+        RequestEntity<Void> pedido = RequestEntity.get(uri)
+                .accept(MediaType.valueOf("application/vnd.api+json"))
+                .build();
+        return rest.exchange(pedido, tipo).getBody();
+    }
+
+    private static void acrescentarPaginacao(UriComponentsBuilder builder, String limite, String deslocamento) {
+        if (limite != null) {
+            builder.queryParam("page[limit]", limite);
+        }
+        if (deslocamento != null) {
+            builder.queryParam("page[offset]", deslocamento);
+        }
+    }
+
     public Root infoEpisodio(String id) { // Método que retorna um episodio, conforme o identificador
         ValidadorBusca.validarId(id);
         Mono<Root> monoEpisodio = this.webClient // Representação do fluxo que realiza solicitações HTTP

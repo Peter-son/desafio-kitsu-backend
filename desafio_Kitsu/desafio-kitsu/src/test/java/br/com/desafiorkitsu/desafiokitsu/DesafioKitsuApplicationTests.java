@@ -48,6 +48,29 @@ class DesafioKitsuApplicationTests {
     }
 
     @Test
+    void limiteInvalidoEmAnimesAltaResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/animesAlta").param("page[limit]", "21"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.erro").value("Unprocessable Entity"))
+                .andExpect(jsonPath("$.mensagem").value("O limite da página deve ser um número inteiro de 1 a 20."));
+    }
+
+    @Test
+    void deslocamentoInvalidoEmMangasAltaResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/mangasAlta").param("page[offset]", "-1"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.mensagem")
+                        .value("O deslocamento da página deve ser um número inteiro entre 0 e 99999999."));
+    }
+
+    @Test
+    void paginacaoInvalidaNoFiltroResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/filtrando/anime/categories/adventure").param("page[limit]", "abc"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.mensagem").value("O limite da página deve ser um número inteiro de 1 a 20."));
+    }
+
+    @Test
     void relatorioDePesquisasResponde200() throws Exception {
         mockMvc.perform(get("/desafio/itensPesquisados"))
                 .andExpect(status().isOk())

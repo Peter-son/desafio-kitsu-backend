@@ -41,6 +41,15 @@ public final class ValidadorBusca {
         }
     }
 
+    public static void validarPaginacao(String limite, String deslocamento) {
+        if (limite != null && !limite.matches("([1-9]|1[0-9]|20)")) {
+            throw new BuscaInvalidaException("O limite da página deve ser um número inteiro de 1 a 20.");
+        }
+        if (deslocamento != null && !deslocamento.matches("0|[1-9]\\d{0,7}")) {
+            throw new BuscaInvalidaException("O deslocamento da página deve ser um número inteiro entre 0 e 99999999.");
+        }
+    }
+
     private static boolean valorAceito(String escolha, String atributo, String valor) {
         if (valor == null || valor.isBlank() || valor.length() > 80) {
             return false;
