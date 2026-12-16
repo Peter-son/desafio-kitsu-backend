@@ -14,8 +14,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import br.com.desafiorkitsu.desafiokitsu.Erros.RecursoNaoEncontradoException;
+import br.com.desafiorkitsu.desafiokitsu.Erros.ValidadorBusca;
+import br.com.desafiorkitsu.desafiokitsu.Model.Animes.Attributes;
 import br.com.desafiorkitsu.desafiokitsu.Model.Animes.Root;
 import br.com.desafiorkitsu.desafiokitsu.Model.Animes.RootListD;
+import br.com.desafiorkitsu.desafiokitsu.Model.Animes.Titles;
+import br.com.desafiorkitsu.desafiokitsu.Model.Mangas.Attributes_Mangas;
 import br.com.desafiorkitsu.desafiokitsu.Model.Mangas.Root_Mangas;
 import br.com.desafiorkitsu.desafiokitsu.Model.Mangas.Root_MangasListD;
 import br.com.desafiorkitsu.desafiokitsu.Model.Pesquisas.buscasRealizadas;
@@ -43,6 +48,7 @@ public class apiService {
     private RestTemplate rest = new RestTemplate(); // Declaração de um cliente REST usado para consumir a api
 
     public Root infoAnime(String id) { // Método que retorna um anime, conforme o identificador
+        ValidadorBusca.validarId(id);
         Mono<Root> monoAnime = this.webClient // Representação do fluxo que realiza solicitações HTTP
                 .method(HttpMethod.GET) // Determina uma solicitação para o arquivo HttpMethod
                 .uri("/anime/{id}", id) // Passa a url adicional com as variável
@@ -50,13 +56,9 @@ public class apiService {
                 .bodyToMono(Root.class); // Extrai o corpo para um Mono, conforme o argumento passado
 
         Root rta = monoAnime.block(); // Espera execução da requisição e devolve o tipo de objeto definido
-
-        buscasRealizadas busca = new buscasRealizadas(); // 
-         busca.setType(rta.getData().getType()); // Atribuição de um valor na variável 'type' 
-       busca.setTitle(rta.getData().getAttributes().getSlug()); // Atribuição de um valor na variável 'title' 
-       //busca.setMensagem("primeira");
-       busca.setRegisterDateTime(LocalDateTime.now(ZoneId.of("UTC"))); // Atribuição de um valor na variável 'registerDateTime', no formato UTC
-       salvaBuscas(busca); // Chamada do método com com o parâmetro para salvar as buscas realizadas, 
+        exigirResultado(rta == null ? null : rta.getData());
+        Attributes atributos = rta.getData().getAttributes();
+        registrarBusca(rta.getData().getType(), atributos == null ? rta.getData().getId() : primeiroTexto(atributos.getSlug(), atributos.getCanonicalTitle(), rta.getData().getId()));
 
         return rta;
     }
@@ -70,6 +72,7 @@ public class apiService {
 
     // Método que retorna um anime ou manga, conforme o filtro estipulado para cada caso
        public RootListD filtraAnimeManga(String escolha, String atributo, String valor) {
+        ValidadorBusca.validarFiltro(escolha, atributo, valor);
         Mono<RootListD> monoAM = this.webClient // Representação do fluxo que realiza solicitações HTTP
                 .method(HttpMethod.GET) // Determina uma solicitação para o arquivo HttpMethod
                 .uri("/{escolha}?filter[{atributo}]={valor}", escolha, atributo, valor) // Passa a url adicional com as
@@ -81,6 +84,7 @@ public class apiService {
     }
 
     public Root_Mangas infoManga(String id) { // Método que retorna um manga, conforme o identificador
+        ValidadorBusca.validarId(id);
         Mono<Root_Mangas> monoManga = this.webClient // Representação do fluxo que realiza solicitações HTTP
                 .method(HttpMethod.GET) // Determina uma solicitação para o arquivo HttpMethod
                 .uri("/manga/{id}", id) // Passa a url adicional com as variável
@@ -88,12 +92,9 @@ public class apiService {
                 .bodyToMono(Root_Mangas.class); // Extrai o corpo para um Mono, conforme o argumento passado
 
         Root_Mangas rtm = monoManga.block(); // Espera execução da requisição e devolve o tipo de objeto definido
-      
-        buscasRealizadas busca = new buscasRealizadas();
-         busca.setType(rtm.getData().getType()); // Atribuição de um valor na variável 'type' 
-       busca.setTitle(rtm.getData().getAttributes().getSlug()); // Atribuição de um valor na variável 'title' 
-       busca.setRegisterDateTime(LocalDateTime.now(ZoneId.of("UTC"))); // Atribuição de um valor na variável 'registerDateTime', no formato UTC
-       salvaBuscas(busca); // Chamada do método com com o parâmetro para salvar as buscas realizadas, 
+        exigirResultado(rtm == null ? null : rtm.getData());
+        Attributes_Mangas atributos = rtm.getData().getAttributes();
+        registrarBusca(rtm.getData().getType(), atributos == null ? rtm.getData().getId() : primeiroTexto(atributos.getSlug(), atributos.getCanonicalTitle(), rtm.getData().getId()));
         return rtm;
     }
 
@@ -107,6 +108,7 @@ public class apiService {
                                                                                                       // resposta
     }
     public Root infoEpisodio(String id) { // Método que retorna um episodio, conforme o identificador
+        ValidadorBusca.validarId(id);
         Mono<Root> monoEpisodio = this.webClient // Representação do fluxo que realiza solicitações HTTP
                 .method(HttpMethod.GET) // Determina uma solicitação para o arquivo HttpMethod
                 .uri("/episodes/{id}", id) // Passa a url adicional com as variável
@@ -114,13 +116,56 @@ public class apiService {
                 .bodyToMono(Root.class); // Extrai o corpo para um Mono, conforme o argumento passado
 
         Root rte = monoEpisodio.block(); // Espera execução da requisição e devolve o tipo de objeto definido
-        
-        buscasRealizadas busca = new buscasRealizadas();
-         busca.setType(rte.getData().getType()); // Atribuição de um valor na variável 'type' 
-       busca.setTitle(rte.getData().getAttributes().getTitles().getEn_jp()); // Atribuição de um valor na variável 'title' 
-       busca.setRegisterDateTime(LocalDateTime.now(ZoneId.of("UTC"))); // Atribuição de um valor na variável 'registerDateTime', no formato UTC
-       salvaBuscas(busca); // Chamada do método com com o parâmetro para salvar as buscas realizadas, 
+        exigirResultado(rte == null ? null : rte.getData());
+        registrarBusca(rte.getData().getType(), tituloEpisodio(rte));
         return rte;
+    }
+
+    private void exigirResultado(Object resultado) {
+        if (resultado == null) {
+            throw new RecursoNaoEncontradoException("Nenhum resultado encontrado para a busca informada.");
+        }
+    }
+
+    private String tituloEpisodio(Root resposta) {
+        Attributes atributos = resposta.getData().getAttributes();
+        if (atributos == null) {
+            return resposta.getData().getId();
+        }
+        Titles titulos = atributos.getTitles();
+        String tituloOriginal = titulos == null ? null : primeiroTexto(titulos.getEn_jp(), titulos.getEn(), titulos.getJa_jp());
+        return primeiroTexto(tituloOriginal, atributos.getCanonicalTitle(), atributos.getSlug(), resposta.getData().getId());
+    }
+
+    private String primeiroTexto(String... candidatos) {
+        if (candidatos == null) {
+            return null;
+        }
+        for (String candidato : candidatos) {
+            if (candidato != null && !candidato.isBlank()) {
+                return candidato;
+            }
+        }
+        return null;
+    }
+
+    private void registrarBusca(String type, String title) {
+        if (type == null || title == null || type.isBlank() || title.isBlank()) {
+            return;
+        }
+        String tipo = type.trim();
+        String titulo = title.trim();
+        if (tipo.length() > 10) {
+            tipo = tipo.substring(0, 10);
+        }
+        if (titulo.length() > 80) {
+            titulo = titulo.substring(0, 80);
+        }
+        buscasRealizadas busca = new buscasRealizadas();
+        busca.setType(tipo);
+        busca.setTitle(titulo);
+        busca.setRegisterDateTime(LocalDateTime.now(ZoneId.of("UTC")));
+        salvaBuscas(busca);
     }
 
     @Transactional // Anotação que garante a execução em um contexto transacional (CRUD), caso ocorra algum erro em determinado processo, a atividade é revertida 

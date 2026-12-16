@@ -1,44 +1,56 @@
 package br.com.desafiorkitsu.desafiokitsu;
 
-
-
 import org.junit.jupiter.api.Test;
-//import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-//import br.com.desafiorkitsu.desafiokitsu.Model.Animes.Datum;
-//import br.com.desafiorkitsu.desafiokitsu.Services.apiService;
+@SpringBootTest
+@AutoConfigureMockMvc
+class DesafioKitsuApplicationTests {
 
+    @Autowired
+    private MockMvc mockMvc;
 
-/*import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.web.util.UriComponents;
-import org.springframework.web.util.UriComponentsBuilder;
+    @Test
+    void identificadorInvalidoResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/anime/abc"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.status").value(422))
+                .andExpect(jsonPath("$.erro").value("Unprocessable Entity"))
+                .andExpect(jsonPath("$.mensagem").value("O identificador deve ser um número inteiro positivo."));
+    }
 
-import br.com.desafiorkitsu.desafiokitsu.Model.Animes.Datum;*/
+    @Test
+    void escolhaInesperadaResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/filtrando/filme/categories/adventure"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.mensagem").value("A escolha deve ser anime ou manga."));
+    }
 
+    @Test
+    void atributoInesperadoResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/filtrando/anime/naoexiste/xyz"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.mensagem").value("O atributo informado não é aceito para esta busca."));
+    }
 
+    @Test
+    void valorInesperadoResponde422() throws Exception {
+        mockMvc.perform(get("/desafio/filtrando/manga/chapterCount/quatro"))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.mensagem").value("O valor informado não é aceito para o atributo selecionado."));
+    }
 
-//@SpringBootTest
-//@RunWith(SpringRunner.class)
-public class DesafioKitsuApplicationTests {
-
-/* 	@Autowired
-	private apiService service;*/
-
-	@Test	
-	public void ConsumoAPI() {
-		/*RestTemplate template = new RestTemplate();
-
-		UriComponents uri = UriComponentsBuilder.newInstance()
-		.scheme("https")
-		.host("kitsu.io")
-		.path("api/edge/trending/anime")
-		.build();
-		//https://kitsu.io/api/edge
-		ResponseEntity<Datum> entity = template.getForEntity(uri.toUriString(), Datum.class);
-		System.out.println(entity.getBody().getId());
-		Datum datum = service.infoAnime("4");
-System.out.println(datum);*/
-	}
+    @Test
+    void relatorioDePesquisasResponde200() throws Exception {
+        mockMvc.perform(get("/desafio/itensPesquisados"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+    }
 }
