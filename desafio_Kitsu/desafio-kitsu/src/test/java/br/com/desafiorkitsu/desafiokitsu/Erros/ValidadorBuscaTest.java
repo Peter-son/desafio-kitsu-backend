@@ -37,4 +37,21 @@ class ValidadorBuscaTest {
         assertDoesNotThrow(() -> ValidadorBusca.validarFiltro("anime", "categories", "adventure"));
         assertDoesNotThrow(() -> ValidadorBusca.validarFiltro("manga", "chapterCount", "4"));
     }
+
+    @Test
+    void rejeitaPaginacaoForaDoIntervaloDaKitsu() {
+        assertThrows(BuscaInvalidaException.class, () -> ValidadorBusca.validarPaginacao("0", null));
+        assertThrows(BuscaInvalidaException.class, () -> ValidadorBusca.validarPaginacao("21", null));
+        assertThrows(BuscaInvalidaException.class, () -> ValidadorBusca.validarPaginacao("abc", "0"));
+        assertThrows(BuscaInvalidaException.class, () -> ValidadorBusca.validarPaginacao("10", "-1"));
+        assertThrows(BuscaInvalidaException.class, () -> ValidadorBusca.validarPaginacao("10", "100000000"));
+        assertThrows(BuscaInvalidaException.class, () -> ValidadorBusca.validarPaginacao("", "0"));
+    }
+
+    @Test
+    void aceitaPaginacaoOpcionalDentroDoIntervalo() {
+        assertDoesNotThrow(() -> ValidadorBusca.validarPaginacao(null, null));
+        assertDoesNotThrow(() -> ValidadorBusca.validarPaginacao("1", "0"));
+        assertDoesNotThrow(() -> ValidadorBusca.validarPaginacao("20", "99999999"));
+    }
 }
